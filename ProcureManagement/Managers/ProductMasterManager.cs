@@ -22,8 +22,4 @@ public class ProductMasterManager : IProductMasterManager
         return _productMasterRepository.GetAllProductCodesAndNamesAsync();
     }
 
-    public Task<IReadOnlyList<BsonDocument>> GetAllProcurementStatusesAsync()
-    {
-        return _productMasterRepository.GetAllProcurementStatusesAsync();
-    }
 }

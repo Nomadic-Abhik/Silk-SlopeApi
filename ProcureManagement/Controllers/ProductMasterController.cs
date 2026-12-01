@@ -44,16 +44,4 @@ public class ProductMasterController : ControllerBase
 
         return Content(json, "application/json");
     }
-
-    [HttpGet("procurement-status")]
-    public async Task<IActionResult> GetAllProcurementStatuses()
-    {
-        var statuses = await _productMasterManager.GetAllProcurementStatusesAsync();
-        var json = new BsonArray(statuses).ToJson(new JsonWriterSettings
-        {
-            OutputMode = JsonOutputMode.RelaxedExtendedJson
-        });
-
-        return Content(json, "application/json");
-    }
 }

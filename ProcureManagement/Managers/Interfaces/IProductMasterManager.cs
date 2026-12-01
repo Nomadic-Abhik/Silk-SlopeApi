@@ -8,5 +8,4 @@ public interface IProductMasterManager
 
     Task<IReadOnlyList<BsonDocument>> GetAllProductCodesAndNamesAsync();
 
-    Task<IReadOnlyList<BsonDocument>> GetAllProcurementStatusesAsync();
 }

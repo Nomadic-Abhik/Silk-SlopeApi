@@ -16,15 +16,41 @@ public class ProcurementMasterController : ControllerBase
          _procurementManager = procurementManager;
      }
 
-     [HttpGet()]
-    public async Task<IActionResult> GetProcurementOrdersByCurrentState(string currentState)
+    [HttpGet("procurement-status")]
+    public async Task<IActionResult> GetAllProcurementStatuses()
+    {
+        var statuses = await _procurementManager.GetAllProcurementStatusesAsync();
+        var json = new BsonArray(statuses).ToJson(new JsonWriterSettings
+        {
+            OutputMode = JsonOutputMode.RelaxedExtendedJson
+        });
+
+        return Content(json, "application/json");
+    }
+
+    [HttpGet("procurement-orders")]
+    public async Task<IActionResult> GetProcurementOrdersByCurrentState([FromQuery] string currentState)
     {
         if (string.IsNullOrWhiteSpace(currentState))
         {
             return BadRequest("Current state is required.");
         }
 
-        var products = await _procurementManager.GetActiveProcurementRequestsAsync();
+        IReadOnlyList<BsonDocument> products;
+
+        if (currentState.Equals("Active", StringComparison.OrdinalIgnoreCase))
+        {
+            products = await _procurementManager.GetActiveProcurementRequestsAsync();
+        }
+        else if (currentState.Equals("Past", StringComparison.OrdinalIgnoreCase))
+        {
+            products = await _procurementManager.GetPastProcurementRequestsAsync();
+        }
+        else
+        {
+            return BadRequest("Current state must be either Active or Past.");
+        }
+
         var json = new BsonArray(products).ToJson(new JsonWriterSettings
         {
             OutputMode = JsonOutputMode.RelaxedExtendedJson

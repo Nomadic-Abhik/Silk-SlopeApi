@@ -8,15 +8,12 @@ namespace ProcureManagement.Repositories;
 public class ProductMasterRepository : IProductMasterRepository
 {
     private readonly IMongoCollection<BsonDocument> _productMaster;
-    private readonly IMongoCollection<BsonDocument> _procurementStatuses;
     private readonly string _processMasterCollectionName;
     private readonly string _categoryMasterCollectionName;
 
     public ProductMasterRepository(IMongoDatabase database, MongoDbSettings settings)
     {
         _productMaster = database.GetCollection<BsonDocument>(settings.ProductMasterCollectionName);
-        _procurementStatuses = database.GetCollection<BsonDocument>(
-            settings.ProcurementStatusCollectionName);
         _processMasterCollectionName = settings.ProcessMasterCollectionName;
         _categoryMasterCollectionName = settings.CategoryMasterCollectionName;
     }
@@ -93,11 +90,4 @@ public class ProductMasterRepository : IProductMasterRepository
             .ToListAsync();
     }
 
-    public async Task<IReadOnlyList<BsonDocument>> GetAllProcurementStatusesAsync()
-    {
-        return await _procurementStatuses
-            .Find(Builders<BsonDocument>.Filter.Empty)
-            .Sort(Builders<BsonDocument>.Sort.Ascending("status"))
-            .ToListAsync();
-    }
 }
