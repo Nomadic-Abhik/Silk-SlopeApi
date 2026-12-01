@@ -1,0 +1,69 @@
+using MongoDB.Driver;
+using ProcureManagement.Managers;
+using ProcureManagement.Models;
+using ProcureManagement.Repositories;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddControllers();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? Array.Empty<string>();
+
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins);
+        }
+
+        policy.AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
+var mongoSettings = builder.Configuration.GetSection("MongoDb").Get<MongoDbSettings>()
+    ?? throw new InvalidOperationException("MongoDb configuration is required.");
+
+if (string.IsNullOrWhiteSpace(mongoSettings.ConnectionString))
+{
+    throw new InvalidOperationException("MongoDb:ConnectionString is required.");
+}
+
+if (string.IsNullOrWhiteSpace(mongoSettings.DatabaseName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProductMasterCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProcessMasterCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.CategoryMasterCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ManufacturerSupplierMasterCollectionName))
+{
+    throw new InvalidOperationException(
+        "MongoDb:DatabaseName, MongoDb:ProductMasterCollectionName, MongoDb:ProcessMasterCollectionName, MongoDb:CategoryMasterCollectionName, and MongoDb:ManufacturerSupplierMasterCollectionName are required.");
+}
+
+builder.Services.AddSingleton(mongoSettings);
+builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoSettings.ConnectionString));
+builder.Services.AddSingleton(serviceProvider =>
+    serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(mongoSettings.DatabaseName));
+builder.Services.AddScoped<IProductMasterRepository, ProductMasterRepository>();
+builder.Services.AddScoped<IProductMasterManager, ProductMasterManager>();
+builder.Services.AddScoped<IProcurementManager, ProcurementManager>();
+builder.Services.AddScoped<ISupplierMasterRepository, SupplierMasterRepository>();
+builder.Services.AddScoped<ISupplierMasterManager, SupplierMasterManager>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseRouting();
+app.UseCors();
+app.UseHttpsRedirection();
+app.MapControllers();
+
+app.Run();

@@ -1,0 +1,21 @@
+@ProcureManagement_HostAddress = http://localhost:5007
+
+GET {{ProcureManagement_HostAddress}}/api/ProductMaster/PRODUCT_CODE
+Accept: application/json
+
+###
+
+GET {{ProcureManagement_HostAddress}}/api/ProductMaster/codes-and-names
+Accept: application/json
+
+###
+
+GET {{ProcureManagement_HostAddress}}/api/SupplierMaster
+Accept: application/json
+
+###
+
+GET {{ProcureManagement_HostAddress}}/api/ProductMaster/procurement-status
+Accept: application/json
+
+###
