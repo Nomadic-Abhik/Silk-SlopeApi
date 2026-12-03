@@ -37,10 +37,12 @@ if (string.IsNullOrWhiteSpace(mongoSettings.DatabaseName)
     || string.IsNullOrWhiteSpace(mongoSettings.ProductMasterCollectionName)
     || string.IsNullOrWhiteSpace(mongoSettings.ProcessMasterCollectionName)
     || string.IsNullOrWhiteSpace(mongoSettings.CategoryMasterCollectionName)
-    || string.IsNullOrWhiteSpace(mongoSettings.ManufacturerSupplierMasterCollectionName))
+    || string.IsNullOrWhiteSpace(mongoSettings.ManufacturerSupplierMasterCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProcurementStatusCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProcurementMasterCollectionName))
 {
     throw new InvalidOperationException(
-        "MongoDb:DatabaseName, MongoDb:ProductMasterCollectionName, MongoDb:ProcessMasterCollectionName, MongoDb:CategoryMasterCollectionName, and MongoDb:ManufacturerSupplierMasterCollectionName are required.");
+        "MongoDb:DatabaseName, MongoDb:ProductMasterCollectionName, MongoDb:ProcessMasterCollectionName, MongoDb:CategoryMasterCollectionName, MongoDb:ManufacturerSupplierMasterCollectionName, MongoDb:ProcurementStatusCollectionName, and MongoDb:ProcurementMasterCollectionName are required.");
 }
 
 builder.Services.AddSingleton(mongoSettings);
@@ -49,6 +51,7 @@ builder.Services.AddSingleton(serviceProvider =>
     serviceProvider.GetRequiredService<IMongoClient>().GetDatabase(mongoSettings.DatabaseName));
 builder.Services.AddScoped<IProductMasterRepository, ProductMasterRepository>();
 builder.Services.AddScoped<IProductMasterManager, ProductMasterManager>();
+builder.Services.AddScoped<IProcurementRepository, ProcurementRepository>();
 builder.Services.AddScoped<IProcurementManager, ProcurementManager>();
 builder.Services.AddScoped<ISupplierMasterRepository, SupplierMasterRepository>();
 builder.Services.AddScoped<ISupplierMasterManager, SupplierMasterManager>();

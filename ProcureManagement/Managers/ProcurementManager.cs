@@ -17,16 +17,14 @@ public class ProcurementManager : IProcurementManager
         return _procurementRepository.GetAllProcurementStatusesAsync();
     }
 
-    public async Task<IReadOnlyList<BsonDocument>> GetActiveProcurementRequestsAsync()
+    public Task<IReadOnlyList<BsonDocument>> GetActiveProcurementRequestsAsync()
     {
-        var order = await _procurementRepository.GetActiveProcurementOrderAsync();
-        return order is null ? Array.Empty<BsonDocument>() : new[] { order };
+        return _procurementRepository.GetActiveProcurementOrderAsync();
     }
 
-    public async Task<IReadOnlyList<BsonDocument>> GetPastProcurementRequestsAsync()
+    public Task<IReadOnlyList<BsonDocument>> GetPastProcurementRequestsAsync()
     {
-        var order = await _procurementRepository.GetPastProcurementOrderAsync();
-        return order is null ? Array.Empty<BsonDocument>() : new[] { order };
+        return _procurementRepository.GetPastProcurementOrderAsync();
     }
     
 }

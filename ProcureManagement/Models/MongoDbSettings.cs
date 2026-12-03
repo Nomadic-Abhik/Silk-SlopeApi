@@ -15,4 +15,6 @@ public class MongoDbSettings
     public string ManufacturerSupplierMasterCollectionName { get; set; } = string.Empty;
 
     public string ProcurementStatusCollectionName { get; set; } = string.Empty;
+
+    public string ProcurementMasterCollectionName { get; set; } = string.Empty;
 }

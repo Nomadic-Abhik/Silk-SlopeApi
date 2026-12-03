@@ -6,7 +6,7 @@ public interface IProcurementRepository
 {
         Task<IReadOnlyList<BsonDocument>> GetAllProcurementStatusesAsync();
 
-        Task<BsonDocument> GetActiveProcurementOrderAsync();
+        Task<IReadOnlyList<BsonDocument>> GetActiveProcurementOrderAsync();
 
-        Task<BsonDocument> GetPastProcurementOrderAsync();
+        Task<IReadOnlyList<BsonDocument>> GetPastProcurementOrderAsync();
 }
