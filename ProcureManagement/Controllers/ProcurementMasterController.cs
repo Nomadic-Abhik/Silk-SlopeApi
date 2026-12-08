@@ -19,10 +19,11 @@ public class ProcurementMasterController : ControllerBase
         "invoiceNo",
         "status",
         "price",
-        "delivery",
+        "deliveryCharge",
         "tax",
         "misc",
-        "productQty"
+        "productQty",
+        "deliveryDate"
     };
 
     private static readonly HashSet<string> CreatableProcurementFields = new(StringComparer.Ordinal)
@@ -36,7 +37,7 @@ public class ProcurementMasterController : ControllerBase
         "invoiceNo",
         "status",
         "price",
-        "delivery",
+        "deliveryCharge",
         "tax",
         "misc",
         "orderDate",
@@ -189,25 +190,39 @@ public class ProcurementMasterController : ControllerBase
             return BadRequest("Procurement must be a valid MongoDB document.");
         }
 
-        var invalidField = procurementDocument.Names.FirstOrDefault(
-            field => !EditableProcurementFields.Contains(field));
-        if (invalidField is not null)
+        var normalizedProcurement = new BsonDocument();
+        foreach (var field in procurementDocument)
         {
-            return BadRequest($"Field '{invalidField}' cannot be updated.");
+            var editableField = EditableProcurementFields.FirstOrDefault(
+                allowedField => string.Equals(
+                    allowedField,
+                    field.Name,
+                    StringComparison.OrdinalIgnoreCase));
+            if (editableField is null)
+            {
+                return BadRequest($"Field '{field.Name}' cannot be updated.");
+            }
+
+            if (normalizedProcurement.Contains(editableField))
+            {
+                return BadRequest($"Field '{field.Name}' duplicates another procurement field.");
+            }
+
+            normalizedProcurement.Add(editableField, field.Value);
         }
 
-        if (procurementDocument.ElementCount == 0)
+        if (normalizedProcurement.ElementCount == 0)
         {
             return BadRequest("At least one editable procurement field is required.");
         }
 
-        var statusValidationError = await ValidateAndNormalizeStatusAsync(procurementDocument);
+        var statusValidationError = await ValidateAndNormalizeStatusAsync(normalizedProcurement);
         if (statusValidationError is not null)
         {
             return BadRequest(statusValidationError);
         }
 
-        var updated = await _procurementManager.UpdateProcurementByIdAsync(id, procurementDocument);
+        var updated = await _procurementManager.UpdateProcurementByIdAsync(id, normalizedProcurement);
         return updated ? NoContent() : NotFound();
     }
 
