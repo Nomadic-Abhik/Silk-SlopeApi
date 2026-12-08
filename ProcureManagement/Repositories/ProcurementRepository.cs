@@ -28,21 +28,40 @@ public class ProcurementRepository : IProcurementRepository
     {
         return await _procurementStatuses
             .Find(Builders<BsonDocument>.Filter.Empty)
-            .Sort(Builders<BsonDocument>.Sort.Ascending("status"))
+            .Sort(Builders<BsonDocument>.Sort.Ascending("statusCode"))
             .ToListAsync();
     }
 
-    public Task<IReadOnlyList<BsonDocument>> GetActiveProcurementOrderAsync()
+    public Task<PagedProcurementOrders> GetActiveProcurementOrderAsync(int page, int pageSize)
     {
-        return GetProcurementOrdersAsync(active: true);
+        return GetProcurementOrdersAsync(active: true, page, pageSize);
     }
 
-    public Task<IReadOnlyList<BsonDocument>> GetPastProcurementOrderAsync()
+    public Task<PagedProcurementOrders> GetPastProcurementOrderAsync(int page, int pageSize)
     {
-        return GetProcurementOrdersAsync(active: false);
+        return GetProcurementOrdersAsync(active: false, page, pageSize);
     }
 
-    private async Task<IReadOnlyList<BsonDocument>> GetProcurementOrdersAsync(bool active)
+    public async Task<BsonDocument> AddProcurementAsync(BsonDocument procurement)
+    {
+        procurement["_id"] = ObjectId.GenerateNewId();
+        await _procurementMaster.InsertOneAsync(procurement);
+        return procurement;
+    }
+
+    public async Task<bool> UpdateProcurementByIdAsync(string id, BsonDocument procurement)
+    {
+        var update = Builders<BsonDocument>.Update.Combine(
+            procurement.Select(field => Builders<BsonDocument>.Update.Set(field.Name, field.Value)));
+
+        var result = await _procurementMaster.UpdateOneAsync(
+            Builders<BsonDocument>.Filter.Eq("_id", ObjectId.Parse(id)),
+            update);
+
+        return result.MatchedCount > 0;
+    }
+
+    private async Task<PagedProcurementOrders> GetProcurementOrdersAsync(bool active, int page, int pageSize)
     {
         var statusName = new BsonDocument("$toLower", new BsonDocument("$trim",
             new BsonDocument("input", new BsonDocument("$toString",
@@ -62,6 +81,7 @@ public class ProcurementRepository : IProcurementRepository
             new BsonArray { "accounted & closed" }
         });
 
+        var skip = (long)(page - 1) * pageSize;
         var pipeline = new[]
         {
             new BsonDocument("$set", new BsonDocument("__procurementStatusKey",
@@ -89,10 +109,42 @@ public class ProcurementRepository : IProcurementRepository
                 { "matchingProcesses", 0 },
                 { "matchingStatuses", 0 },
                 { "__procurementStatusKey", 0 }
+            }),
+            new BsonDocument("$facet", new BsonDocument
+            {
+                {
+                    "items", new BsonArray
+                    {
+                        new BsonDocument("$sort", new BsonDocument("_id", 1)),
+                        new BsonDocument("$skip", skip),
+                        new BsonDocument("$limit", pageSize)
+                    }
+                },
+                {
+                    "totalCount", new BsonArray
+                    {
+                        new BsonDocument("$count", "count")
+                    }
+                }
             })
         };
 
-        return await _procurementMaster.Aggregate<BsonDocument>(pipeline).ToListAsync();
+        var result = await _procurementMaster.Aggregate<BsonDocument>(pipeline).SingleAsync();
+        var items = result["items"].AsBsonArray
+            .Select(item => item.AsBsonDocument)
+            .ToList();
+        var totalCountResults = result["totalCount"].AsBsonArray;
+        var totalCount = totalCountResults.Count == 0
+            ? 0
+            : totalCountResults[0]["count"].ToInt64();
+
+        return new PagedProcurementOrders
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
     }
 
     private static BsonDocument Lookup(

@@ -1,4 +1,5 @@
 using MongoDB.Bson;
+using ProcureManagement.Models;
 using ProcureManagement.Repositories;
 
 namespace ProcureManagement.Managers;
@@ -17,14 +18,24 @@ public class ProcurementManager : IProcurementManager
         return _procurementRepository.GetAllProcurementStatusesAsync();
     }
 
-    public Task<IReadOnlyList<BsonDocument>> GetActiveProcurementRequestsAsync()
+    public Task<PagedProcurementOrders> GetActiveProcurementRequestsAsync(int page, int pageSize)
     {
-        return _procurementRepository.GetActiveProcurementOrderAsync();
+        return _procurementRepository.GetActiveProcurementOrderAsync(page, pageSize);
     }
 
-    public Task<IReadOnlyList<BsonDocument>> GetPastProcurementRequestsAsync()
+    public Task<PagedProcurementOrders> GetPastProcurementRequestsAsync(int page, int pageSize)
     {
-        return _procurementRepository.GetPastProcurementOrderAsync();
+        return _procurementRepository.GetPastProcurementOrderAsync(page, pageSize);
+    }
+
+    public Task<BsonDocument> AddProcurementAsync(BsonDocument procurement)
+    {
+        return _procurementRepository.AddProcurementAsync(procurement);
+    }
+
+    public Task<bool> UpdateProcurementByIdAsync(string id, BsonDocument procurement)
+    {
+        return _procurementRepository.UpdateProcurementByIdAsync(id, procurement);
     }
     
 }
