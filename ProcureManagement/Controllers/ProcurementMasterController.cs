@@ -41,7 +41,8 @@ public class ProcurementMasterController : ControllerBase
         "tax",
         "misc",
         "orderDate",
-        "deliveryDate"
+        "deliveryDate",
+        "inventoryRef"
     };
 
      private readonly IProcurementManager _procurementManager;
