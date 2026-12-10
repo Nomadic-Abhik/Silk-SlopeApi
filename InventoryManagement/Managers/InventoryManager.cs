@@ -22,4 +22,9 @@ public class InventoryManager : IInventoryManager
         inventory.CurrentStock = inventory.CurrentlyProcessing;
         return _inventoryRepository.UpsertAsync(inventory);
     }
+
+    public Task<IReadOnlyList<BsonDocument>> GetInventoryListAsync(string currentState, string productCode)
+    {
+        return _inventoryRepository.GetInventoryListAsync(currentState, productCode);
+    }
 }

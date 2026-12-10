@@ -34,6 +34,8 @@ var inventoryCollectionName = builder.Configuration["MongoDb:InventoryCollection
     ?? "inventory_master";
 var procurementCollectionName = builder.Configuration["MongoDb:ProcurementCollectionName"]
     ?? "Procurement_Master";
+var productMasterCollectionName = builder.Configuration["MongoDb:ProductMasterCollectionName"]
+    ?? "product_master";
 
 builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnectionString));
 builder.Services.AddSingleton(serviceProvider =>
@@ -44,6 +46,10 @@ builder.Services.AddSingleton(serviceProvider =>
     serviceProvider.GetRequiredService<IMongoClient>()
         .GetDatabase(mongoDatabaseName)
         .GetCollection<MongoDB.Bson.BsonDocument>(procurementCollectionName));
+builder.Services.AddSingleton(serviceProvider =>
+    serviceProvider.GetRequiredService<IMongoClient>()
+        .GetDatabase(mongoDatabaseName)
+        .GetCollection<MongoDB.Bson.BsonDocument>(productMasterCollectionName));
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 builder.Services.AddScoped<IInventoryManager, InventoryManager>();
 
@@ -55,8 +61,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors();
 app.UseHttpsRedirection();
-app.UseCors("AllowLocalAdminApp");
 app.MapControllers();
 
 app.Run();

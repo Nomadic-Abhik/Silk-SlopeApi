@@ -2,6 +2,7 @@ using InventoryManagement.Models;
 using InventoryManagement.Repositories.Interfaces;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using System.Text.RegularExpressions;
 
 namespace InventoryManagement.Repositories;
 
@@ -9,13 +10,16 @@ public class InventoryRepository : IInventoryRepository
 {
     private readonly IMongoCollection<Inventory> _inventories;
     private readonly IMongoCollection<BsonDocument> _procurementMaster;
+    private readonly IMongoCollection<BsonDocument> _productMaster;
 
     public InventoryRepository(
         IMongoCollection<Inventory> inventories,
-        IMongoCollection<BsonDocument> procurementMaster)
+        IMongoCollection<BsonDocument> procurementMaster,
+        IMongoCollection<BsonDocument> productMaster)
     {
         _inventories = inventories;
         _procurementMaster = procurementMaster;
+        _productMaster = productMaster;
     }
 
     public async Task<Inventory> UpsertAsync(Inventory inventory)
@@ -49,5 +53,83 @@ public class InventoryRepository : IInventoryRepository
         }
 
         return inventory;
+    }
+
+    public async Task<IReadOnlyList<BsonDocument>> GetInventoryListAsync(
+        string currentState,
+        string productCode)
+    {
+        var active = currentState.Equals("Active", StringComparison.OrdinalIgnoreCase);
+        var stockFilter = active
+            ? new BsonDocument("$gt", 0)
+            : new BsonDocument("$eq", 0);
+        var escapedProductCode = Regex.Escape(productCode.Trim());
+
+        var pipeline = new[]
+        {
+            new BsonDocument("$match", new BsonDocument
+            {
+                { "ProductCode", new BsonRegularExpression($"^{escapedProductCode}$", "i") },
+                { "currentStock", stockFilter }
+            }),
+            new BsonDocument("$lookup", new BsonDocument
+            {
+                { "from", _productMaster.CollectionNamespace.CollectionName },
+                { "localField", "ProductCode" },
+                { "foreignField", "productCode" },
+                { "as", "matchingProducts" }
+            }),
+            new BsonDocument("$set", new BsonDocument
+            {
+                { "productName",
+                    new BsonDocument("$ifNull", new BsonArray
+                    {
+                        new BsonDocument("$arrayElemAt", new BsonArray
+                        {
+                            "$matchingProducts.product_name",
+                            0
+                        }),
+                        new BsonDocument("$arrayElemAt", new BsonArray
+                        {
+                            "$matchingProducts.productName",
+                            0
+                        })
+                    })
+                },
+                { "productWeight",
+                    new BsonDocument("$ifNull", new BsonArray
+                    {
+                        new BsonDocument("$arrayElemAt", new BsonArray
+                        {
+                            "$matchingProducts.productWeight",
+                            0
+                        }),
+                        new BsonDocument("$arrayElemAt", new BsonArray
+                        {
+                            "$matchingProducts.product_weight",
+                            0
+                        })
+                    })
+                }
+            }),
+            new BsonDocument("$project", new BsonDocument
+            {
+                { "_id", 0 },
+                { "productCode", "$ProductCode" },
+                { "productName", 1 },
+                { "productWeight", 1 },
+                { "batchNumber", "$BatchNumber" },
+                { "mrp", "$Mrp" },
+                { "currentStock", 1 },
+                { "addedOn", "$AddedOn" },
+                { "modifiedOn", "$ModifiedOn" },
+                { "inventoryRef", "$InventoryRef" }
+            })
+        };
+
+        return await _inventories.Database
+            .GetCollection<BsonDocument>(_inventories.CollectionNamespace.CollectionName)
+            .Aggregate<BsonDocument>(pipeline)
+            .ToListAsync();
     }
 }
