@@ -22,10 +22,20 @@ public class InventoryMasterController : ControllerBase
     {
         _inventoryManager = inventoryManager;
     }
-
+    
     [HttpPost("add-inventory")]
     public async Task<ActionResult<Inventory>> AddInventory([FromBody] Inventory inventory)
     {
+        var batchMrpError = await _inventoryManager.ValidateBatchMrpAsync(
+            inventory.ProductCode,
+            inventory.BatchNumber,
+            inventory.Mrp);
+
+        if (batchMrpError is not null)
+        {
+            return Conflict(batchMrpError);
+        }
+
         var created = await _inventoryManager.UpsertAsync(inventory);
         return StatusCode(StatusCodes.Status201Created, created); 
     }

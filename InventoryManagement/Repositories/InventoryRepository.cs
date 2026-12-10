@@ -28,6 +28,10 @@ public class InventoryRepository : IInventoryRepository
             Builders<Inventory>.Filter.Eq(item => item.ProductCode, inventory.ProductCode),
             Builders<Inventory>.Filter.Eq(item => item.BatchNumber, inventory.BatchNumber));
 
+        var existing = await _inventories.Find(filter).FirstOrDefaultAsync();
+        inventory.CurrentStock = (existing?.CurrentStock ?? 0)
+            + inventory.CurrentlyProcessing;
+
         var update = Builders<Inventory>.Update
             .Set(item => item.InventoryRef, inventory.InventoryRef)
             .Set(item => item.Mrp, inventory.Mrp)
@@ -41,11 +45,15 @@ public class InventoryRepository : IInventoryRepository
             update,
             new UpdateOptions { IsUpsert = true });
 
-        if (inventory.Remaining == 0)
+        if (inventory.Remaining <= 0)
         {
             var procurementFilter = Builders<BsonDocument>.Filter.And(
-                Builders<BsonDocument>.Filter.Eq("inventoryRef", inventory.InventoryRef),
-                Builders<BsonDocument>.Filter.Eq("productCode", inventory.ProductCode));
+                Builders<BsonDocument>.Filter.Or(
+                    Builders<BsonDocument>.Filter.Eq("inventoryRef", inventory.InventoryRef),
+                    Builders<BsonDocument>.Filter.Eq("InventoryRef", inventory.InventoryRef)),
+                Builders<BsonDocument>.Filter.Or(
+                    Builders<BsonDocument>.Filter.Eq("productCode", inventory.ProductCode),
+                    Builders<BsonDocument>.Filter.Eq("ProductCode", inventory.ProductCode)));
 
             await _procurementMaster.UpdateManyAsync(
                 procurementFilter,
@@ -53,6 +61,24 @@ public class InventoryRepository : IInventoryRepository
         }
 
         return inventory;
+    }
+
+    public async Task<string?> ValidateBatchMrpAsync(
+        string productCode,
+        string batchNumber,
+        decimal mrp)
+    {
+        var filter = Builders<Inventory>.Filter.And(
+            Builders<Inventory>.Filter.Eq(item => item.ProductCode, productCode),
+            Builders<Inventory>.Filter.Eq(item => item.BatchNumber, batchNumber));
+
+        var existing = await _inventories.Find(filter).FirstOrDefaultAsync();
+        if (existing is not null && existing.Mrp != mrp)
+        {
+            return $"Batch number '{batchNumber}' already exists for product code '{productCode}' with MRP '{existing.Mrp}'.";
+        }
+
+        return null;
     }
 
     public async Task<IReadOnlyList<BsonDocument>> GetInventoryListAsync(

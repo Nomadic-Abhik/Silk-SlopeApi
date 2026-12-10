@@ -19,12 +19,16 @@ public class InventoryManager : IInventoryManager
         inventory.Id = ObjectId.GenerateNewId().ToString();
         inventory.AddedOn = DateTime.UtcNow;
         inventory.ModifiedOn = inventory.AddedOn;
-        inventory.CurrentStock = inventory.CurrentlyProcessing;
         return _inventoryRepository.UpsertAsync(inventory);
     }
 
     public Task<IReadOnlyList<BsonDocument>> GetInventoryListAsync(string currentState, string productCode)
     {
         return _inventoryRepository.GetInventoryListAsync(currentState, productCode);
+    }
+
+    public Task<string?> ValidateBatchMrpAsync(string productCode, string batchNumber, decimal mrp)
+    {
+        return _inventoryRepository.ValidateBatchMrpAsync(productCode, batchNumber, mrp);
     }
 }
