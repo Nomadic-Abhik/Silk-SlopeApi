@@ -35,6 +35,7 @@ public class InventoryMasterController : ControllerBase
         {
             return Conflict(batchMrpError);
         }
+        //created
 
         var created = await _inventoryManager.UpsertAsync(inventory);
         return StatusCode(StatusCodes.Status201Created, created); 
