@@ -3,6 +3,7 @@ using InventoryManagement.Repositories.Interfaces;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace InventoryManagement.Repositories;
 
@@ -14,7 +15,9 @@ public class InventoryRepository : IInventoryRepository
 
     public InventoryRepository(
         IMongoCollection<Inventory> inventories,
+        [FromKeyedServices("procurementMaster")]
         IMongoCollection<BsonDocument> procurementMaster,
+        [FromKeyedServices("productMaster")]
         IMongoCollection<BsonDocument> productMaster)
     {
         _inventories = inventories;

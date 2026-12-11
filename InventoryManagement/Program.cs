@@ -42,12 +42,14 @@ builder.Services.AddSingleton(serviceProvider =>
     serviceProvider.GetRequiredService<IMongoClient>()
         .GetDatabase(mongoDatabaseName)
         .GetCollection<InventoryManagement.Models.Inventory>(inventoryCollectionName));
-builder.Services.AddSingleton(serviceProvider =>
-    serviceProvider.GetRequiredService<IMongoClient>()
+builder.Services.AddKeyedSingleton<IMongoCollection<MongoDB.Bson.BsonDocument>>(
+    "procurementMaster",
+    (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
         .GetDatabase(mongoDatabaseName)
         .GetCollection<MongoDB.Bson.BsonDocument>(procurementCollectionName));
-builder.Services.AddSingleton(serviceProvider =>
-    serviceProvider.GetRequiredService<IMongoClient>()
+builder.Services.AddKeyedSingleton<IMongoCollection<MongoDB.Bson.BsonDocument>>(
+    "productMaster",
+    (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
         .GetDatabase(mongoDatabaseName)
         .GetCollection<MongoDB.Bson.BsonDocument>(productMasterCollectionName));
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
