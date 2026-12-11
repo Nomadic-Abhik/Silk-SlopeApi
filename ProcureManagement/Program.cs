@@ -32,8 +32,33 @@ builder.Services.AddCors(options =>
     });
 });
 
-var mongoSettings = builder.Configuration.GetSection("MongoDb").Get<MongoDbSettings>()
-    ?? throw new InvalidOperationException("MongoDb configuration is required.");
+var mongoSettings = new MongoDbSettings
+{
+    ConnectionString = builder.Configuration["MongoDbSettings:ConnectionString"]
+        ?? builder.Configuration["MongoDb:ConnectionString"]
+        ?? string.Empty,
+    DatabaseName = builder.Configuration["MongoDbSettings:DatabaseName"]
+        ?? builder.Configuration["MongoDb:DatabaseName"]
+        ?? string.Empty,
+    ProductMasterCollectionName = builder.Configuration["MongoDbSettings:ProductMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:ProductMasterCollectionName"]
+        ?? string.Empty,
+    ProcessMasterCollectionName = builder.Configuration["MongoDbSettings:ProcessMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:ProcessMasterCollectionName"]
+        ?? string.Empty,
+    CategoryMasterCollectionName = builder.Configuration["MongoDbSettings:CategoryMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:CategoryMasterCollectionName"]
+        ?? string.Empty,
+    ManufacturerSupplierMasterCollectionName = builder.Configuration["MongoDbSettings:ManufacturerSupplierMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:ManufacturerSupplierMasterCollectionName"]
+        ?? string.Empty,
+    ProcurementStatusCollectionName = builder.Configuration["MongoDbSettings:ProcurementStatusCollectionName"]
+        ?? builder.Configuration["MongoDb:ProcurementStatusCollectionName"]
+        ?? string.Empty,
+    ProcurementMasterCollectionName = builder.Configuration["MongoDbSettings:ProcurementMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:ProcurementMasterCollectionName"]
+        ?? string.Empty
+};
 
 if (string.IsNullOrWhiteSpace(mongoSettings.ConnectionString))
 {
