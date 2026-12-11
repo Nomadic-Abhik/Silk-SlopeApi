@@ -18,8 +18,8 @@ public class Inventory
     [Range(0, int.MaxValue)]
     public int InventoryRef { get; set; }
 
-    [Range(typeof(decimal), "0", "79228162514264337593543950335")]
-    public decimal Mrp { get; set; }
+    [Range(0, int.MaxValue)]
+    public int Mrp { get; set; }
 
     [Required]
     [StringLength(100)]

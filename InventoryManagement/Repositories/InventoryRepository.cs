@@ -56,7 +56,14 @@ public class InventoryRepository : IInventoryRepository
                     Builders<BsonDocument>.Filter.Eq("InventoryRef", inventory.InventoryRef)),
                 Builders<BsonDocument>.Filter.Or(
                     Builders<BsonDocument>.Filter.Eq("productCode", inventory.ProductCode),
-                    Builders<BsonDocument>.Filter.Eq("ProductCode", inventory.ProductCode)));
+                    Builders<BsonDocument>.Filter.Eq("ProductCode", inventory.ProductCode)),
+                Builders<BsonDocument>.Filter.Or(
+                    Builders<BsonDocument>.Filter.Regex(
+                        "status",
+                        new BsonRegularExpression("^Delivered$", "i")),
+                    Builders<BsonDocument>.Filter.Regex(
+                        "Status",
+                        new BsonRegularExpression("^Delivered$", "i"))));
 
             await _procurementMaster.UpdateManyAsync(
                 procurementFilter,
@@ -69,7 +76,7 @@ public class InventoryRepository : IInventoryRepository
     public async Task<string?> ValidateBatchMrpAsync(
         string productCode,
         string batchNumber,
-        decimal mrp)
+        int mrp)
     {
         var filter = Builders<Inventory>.Filter.And(
             Builders<Inventory>.Filter.Eq(item => item.ProductCode, productCode),

@@ -7,5 +7,5 @@ public interface IInventoryManager
 {
     Task<Inventory> UpsertAsync(Inventory inventory);
     Task<IReadOnlyList<BsonDocument>> GetInventoryListAsync(string currentState, string productCode);
-    Task<string?> ValidateBatchMrpAsync(string productCode, string batchNumber, decimal mrp);
+    Task<string?> ValidateBatchMrpAsync(string productCode, string batchNumber, int mrp);
 }

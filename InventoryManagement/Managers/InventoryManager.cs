@@ -27,7 +27,7 @@ public class InventoryManager : IInventoryManager
         return _inventoryRepository.GetInventoryListAsync(currentState, productCode);
     }
 
-    public Task<string?> ValidateBatchMrpAsync(string productCode, string batchNumber, decimal mrp)
+    public Task<string?> ValidateBatchMrpAsync(string productCode, string batchNumber, int mrp)
     {
         return _inventoryRepository.ValidateBatchMrpAsync(productCode, batchNumber, mrp);
     }
