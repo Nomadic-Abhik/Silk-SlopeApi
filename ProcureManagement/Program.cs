@@ -32,7 +32,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-var mongoSettings = new MongoDbSettings
+var mongoSettings = new MongoDbSettings 
 {
     ConnectionString = builder.Configuration["MongoDbSettings:ConnectionString"]
         ?? builder.Configuration["MongoDb:ConnectionString"]

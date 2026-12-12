@@ -2,6 +2,7 @@ using InventoryManagement.Managers;
 using InventoryManagement.Managers.Interfaces;
 using InventoryManagement.Repositories;
 using InventoryManagement.Repositories.Interfaces;
+using InventoryManagement.Models;
 using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,32 +34,55 @@ builder.Services.AddCors(options =>
     });
 });
 
-var mongoConnectionString = builder.Configuration["MongoDb:ConnectionString"]
-    ?? throw new InvalidOperationException("MongoDb:ConnectionString is required.");
-var mongoDatabaseName = builder.Configuration["MongoDb:DatabaseName"]
-    ?? throw new InvalidOperationException("MongoDb:DatabaseName is required.");
-var inventoryCollectionName = builder.Configuration["MongoDb:InventoryCollectionName"]
-    ?? "inventory_master";
-var procurementCollectionName = builder.Configuration["MongoDb:ProcurementCollectionName"]
-    ?? "Procurement_Master";
-var productMasterCollectionName = builder.Configuration["MongoDb:ProductMasterCollectionName"]
-    ?? "product_master";
+var mongoSettings = new MongoDbSettings
+{
+    ConnectionString = builder.Configuration["MongoDbSettings:ConnectionString"]
+        ?? builder.Configuration["MongoDb:ConnectionString"]
+        ?? string.Empty,
+    DatabaseName = builder.Configuration["MongoDbSettings:DatabaseName"]
+        ?? builder.Configuration["MongoDb:DatabaseName"]
+        ?? string.Empty,
+    InventoryCollectionName = builder.Configuration["MongoDbSettings:InventoryCollectionName"]
+        ?? builder.Configuration["MongoDb:InventoryCollectionName"]
+        ?? string.Empty,
+    ProcurementCollectionName = builder.Configuration["MongoDbSettings:ProcurementCollectionName"]
+        ?? builder.Configuration["MongoDb:ProcurementCollectionName"]
+        ?? string.Empty,
+    ProductMasterCollectionName = builder.Configuration["MongoDbSettings:ProductMasterCollectionName"]
+        ?? builder.Configuration["MongoDb:ProductMasterCollectionName"]
+        ?? string.Empty
+};
 
-builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnectionString));
+if (string.IsNullOrWhiteSpace(mongoSettings.ConnectionString))
+{
+    throw new InvalidOperationException("MongoDb:ConnectionString is required.");
+}
+
+if (string.IsNullOrWhiteSpace(mongoSettings.DatabaseName)
+    || string.IsNullOrWhiteSpace(mongoSettings.InventoryCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProcurementCollectionName)
+    || string.IsNullOrWhiteSpace(mongoSettings.ProductMasterCollectionName))
+{
+    throw new InvalidOperationException(
+        "MongoDb:DatabaseName, MongoDb:InventoryCollectionName, MongoDb:ProcurementCollectionName, and MongoDb:ProductMasterCollectionName are required.");
+}
+
+builder.Services.AddSingleton(mongoSettings);
+builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoSettings.ConnectionString));
 builder.Services.AddSingleton(serviceProvider =>
     serviceProvider.GetRequiredService<IMongoClient>()
-        .GetDatabase(mongoDatabaseName)
-        .GetCollection<InventoryManagement.Models.Inventory>(inventoryCollectionName));
+        .GetDatabase(mongoSettings.DatabaseName)
+        .GetCollection<InventoryManagement.Models.Inventory>(mongoSettings.InventoryCollectionName));
 builder.Services.AddKeyedSingleton<IMongoCollection<MongoDB.Bson.BsonDocument>>(
     "procurementMaster",
     (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
-        .GetDatabase(mongoDatabaseName)
-        .GetCollection<MongoDB.Bson.BsonDocument>(procurementCollectionName));
+        .GetDatabase(mongoSettings.DatabaseName)
+        .GetCollection<MongoDB.Bson.BsonDocument>(mongoSettings.ProcurementCollectionName));
 builder.Services.AddKeyedSingleton<IMongoCollection<MongoDB.Bson.BsonDocument>>(
     "productMaster",
     (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
-        .GetDatabase(mongoDatabaseName)
-        .GetCollection<MongoDB.Bson.BsonDocument>(productMasterCollectionName));
+        .GetDatabase(mongoSettings.DatabaseName)
+        .GetCollection<MongoDB.Bson.BsonDocument>(mongoSettings.ProductMasterCollectionName));
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 builder.Services.AddScoped<IInventoryManager, InventoryManager>();
 
