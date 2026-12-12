@@ -26,10 +26,17 @@ public class ProcurementRepository : IProcurementRepository
 
     public async Task<IReadOnlyList<BsonDocument>> GetAllProcurementStatusesAsync()
     {
-        return await _procurementStatuses
+        var statuses = await _procurementStatuses
             .Find(Builders<BsonDocument>.Filter.Empty)
-            .Sort(Builders<BsonDocument>.Sort.Ascending("statusCode"))
             .ToListAsync();
+
+        return statuses
+            .OrderBy(status =>
+                status.TryGetValue("statusCode", out var statusCode)
+                    ? statusCode.ToString()
+                    : string.Empty,
+                StringComparer.Ordinal)
+            .ToList();
     }
 
     public Task<PagedProcurementOrders> GetActiveProcurementOrderAsync(int page, int pageSize)
