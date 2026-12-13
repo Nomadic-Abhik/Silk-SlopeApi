@@ -164,21 +164,27 @@ public class EditOrderRequest
 
 public class OrderGridItem
 {
+    [BsonElement("orderId")]
     [JsonPropertyName("orderId")]
     public long OrderId { get; set; }
 
+    [BsonElement("platformOrderId")]
     [JsonPropertyName("platformOrderId")]
     public string PlatformOrderId { get; set; } = string.Empty;
 
+    [BsonElement("customerName")]
     [JsonPropertyName("customerName")]
     public string CustomerName { get; set; } = string.Empty;
 
+    [BsonElement("phone")]
     [JsonPropertyName("phone")]
     public string Phone { get; set; } = string.Empty;
 
+    [BsonElement("emailId")]
     [JsonPropertyName("emailId")]
     public string EmailId { get; set; } = string.Empty;
 
+    [BsonElement("orderStatusId")]
     [JsonPropertyName("orderStatusId")]
     public string OrderStatusId { get; set; } = string.Empty;
 }
