@@ -16,7 +16,6 @@ public class Order
     [JsonPropertyName("orderId")]
     public long OrderId { get; set; }
 
-    [Required]
     [StringLength(50)]
     [BsonElement("platformOrderId")]
     [JsonPropertyName("platformOrderId")]
@@ -42,13 +41,11 @@ public class Order
     [JsonPropertyName("emailId")]
     public string EmailId { get; set; } = string.Empty;
 
-    [Required]
     [StringLength(50)]
     [BsonElement("orderStatusId")]
     [JsonPropertyName("orderStatusId")]
     public string OrderStatusId { get; set; } = string.Empty;
 
-    [Required]
     [StringLength(50)]
     [BsonElement("orderSourceId")]
     [JsonPropertyName("orderSourceId")]
@@ -60,7 +57,6 @@ public class Order
     [JsonPropertyName("paymentTypeId")]
     public string PaymentTypeId { get; set; } = string.Empty;
 
-    [Required]
     [StringLength(50)]
     [BsonElement("shipmentId")]
     [JsonPropertyName("shipmentId")]
@@ -120,6 +116,11 @@ public class OrderItem
     [BsonElement("productWeight")]
     [JsonPropertyName("productWeight")]
     public decimal ProductWeight { get; set; }
+
+    [StringLength(100)]
+    [BsonElement("batchNumber")]
+    [JsonPropertyName("batchNumber")]
+    public string BatchNumber { get; set; } = string.Empty;
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335")]
     [BsonElement("mrp")]
