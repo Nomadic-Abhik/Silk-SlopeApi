@@ -59,6 +59,20 @@ public class OrderManagementController : ControllerBase
         return Ok(options);
     }
 
+    [HttpGet("fetch-inventory-options")]
+    public async Task<ActionResult<IReadOnlyList<InventoryOption>>> FetchInventoryOptions(
+        [FromQuery] string productCode)
+    {
+        if (string.IsNullOrWhiteSpace(productCode))
+        {
+            return BadRequest("Product code is required.");
+        }
+
+        var options = await _orderManager
+            .GetActiveInventoryOptionsAsync(productCode.Trim());
+        return Ok(options);
+    }
+
     [HttpPut("edit-order/{orderId:long}")]
     public async Task<IActionResult> EditOrder(
         long orderId,

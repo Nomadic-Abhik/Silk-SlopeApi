@@ -47,6 +47,8 @@ var productMasterCollectionName = builder.Configuration["MongoDb:ProductMasterCo
     ?? "product_master";
 var categoryMasterCollectionName = builder.Configuration["MongoDb:CategoryMasterCollectionName"]
     ?? "category_master";
+var inventoryMasterCollectionName = builder.Configuration["MongoDb:InventoryCollectionName"]
+    ?? "inventory_master";
 
 builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnectionString));
 builder.Services.AddSingleton(serviceProvider =>
@@ -83,6 +85,11 @@ builder.Services.AddKeyedSingleton<IMongoCollection<BsonDocument>>(
     (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
         .GetDatabase(mongoDatabaseName)
         .GetCollection<BsonDocument>(categoryMasterCollectionName));
+builder.Services.AddKeyedSingleton<IMongoCollection<BsonDocument>>(
+    "inventoryMaster",
+    (serviceProvider, _) => serviceProvider.GetRequiredService<IMongoClient>()
+        .GetDatabase(mongoDatabaseName)
+        .GetCollection<BsonDocument>(inventoryMasterCollectionName));
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderManager, OrderManager>();
 

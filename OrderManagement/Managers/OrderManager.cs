@@ -38,6 +38,12 @@ public class OrderManager : IOrderManager
         return _orderRepository.GetCreationOptionsAsync();
     }
 
+    public Task<IReadOnlyList<InventoryOption>> GetActiveInventoryOptionsAsync(
+        string productCode)
+    {
+        return _orderRepository.GetActiveInventoryOptionsAsync(productCode);
+    }
+
     public Task<bool> UpdateAsync(
         long orderId,
         string orderStatusId,

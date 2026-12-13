@@ -232,3 +232,12 @@ public class OrderCreationOptions
     [JsonPropertyName("productCodes")]
     public List<LookupOption> ProductCodes { get; set; } = [];
 }
+
+public class InventoryOption
+{
+    [JsonPropertyName("batchNumber")]
+    public string BatchNumber { get; set; } = string.Empty;
+
+    [JsonPropertyName("mrp")]
+    public int Mrp { get; set; }
+}

@@ -8,6 +8,8 @@ public interface IOrderRepository
     Task<PagedOrderGrid> GetGridAsync(int page, int pageSize);
     Task<Order?> GetByOrderIdAsync(long orderId);
     Task<OrderCreationOptions> GetCreationOptionsAsync();
+    Task<IReadOnlyList<InventoryOption>> GetActiveInventoryOptionsAsync(
+        string productCode);
     Task<bool> UpdateAsync(
         long orderId,
         string orderStatusId,

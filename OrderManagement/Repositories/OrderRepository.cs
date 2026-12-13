@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -16,6 +17,7 @@ public class OrderRepository : IOrderRepository
     private readonly IMongoCollection<BsonDocument> _paymentTypes;
     private readonly IMongoCollection<BsonDocument> _productMaster;
     private readonly IMongoCollection<BsonDocument> _categoryMaster;
+    private readonly IMongoCollection<BsonDocument> _inventoryMaster;
 
     public OrderRepository(
         IMongoCollection<Order> orders,
@@ -30,7 +32,9 @@ public class OrderRepository : IOrderRepository
         [FromKeyedServices("productMaster")]
         IMongoCollection<BsonDocument> productMaster,
         [FromKeyedServices("categoryMaster")]
-        IMongoCollection<BsonDocument> categoryMaster)
+        IMongoCollection<BsonDocument> categoryMaster,
+        [FromKeyedServices("inventoryMaster")]
+        IMongoCollection<BsonDocument> inventoryMaster)
     {
         _orders = orders;
         _orderSequences = orderSequences;
@@ -39,6 +43,7 @@ public class OrderRepository : IOrderRepository
         _paymentTypes = paymentTypes;
         _productMaster = productMaster;
         _categoryMaster = categoryMaster;
+        _inventoryMaster = inventoryMaster;
     }
 
     public async Task<Order> CreateAsync(Order order)
@@ -102,7 +107,6 @@ public class OrderRepository : IOrderRepository
         var categories = await _categoryMaster
             .Find(Builders<BsonDocument>.Filter.Empty)
             .ToListAsync();
-
         return new OrderCreationOptions
         {
             OrderStatuses = MapOptions(
@@ -119,6 +123,22 @@ public class OrderRepository : IOrderRepository
                 ["payment_type", "paymentTypeName", "paymentName", "name", "paymentType"]),
             ProductCodes = MapProductOptions(products, categories)
         };
+    }
+
+    public async Task<IReadOnlyList<InventoryOption>>
+        GetActiveInventoryOptionsAsync(string productCode)
+    {
+        var escapedProductCode = Regex.Escape(productCode.Trim());
+        var inventoryFilter = Builders<BsonDocument>.Filter.And(
+            Builders<BsonDocument>.Filter.Regex(
+                "ProductCode",
+                new BsonRegularExpression($"^{escapedProductCode}$", "i")),
+            Builders<BsonDocument>.Filter.Gt("currentStock", 0));
+        var inventories = await _inventoryMaster
+            .Find(inventoryFilter)
+            .ToListAsync();
+
+        return MapInventoryOptions(inventories);
     }
 
     public async Task<bool> UpdateAsync(
@@ -244,6 +264,33 @@ public class OrderRepository : IOrderRepository
         return options;
     }
 
+    private static List<InventoryOption> MapInventoryOptions(
+        IReadOnlyList<BsonDocument> inventories)
+    {
+        var options = new List<InventoryOption>();
+
+        foreach (var inventory in inventories)
+        {
+            var batchNumber = GetFieldValue(
+                inventory,
+                ["BatchNumber", "batchNumber"]);
+            var mrp = ParseInt(GetFieldValue(inventory, ["Mrp", "mrp"]));
+
+            if (string.IsNullOrWhiteSpace(batchNumber) || mrp is null)
+            {
+                continue;
+            }
+
+            options.Add(new InventoryOption
+            {
+                BatchNumber = batchNumber,
+                Mrp = mrp.Value
+            });
+        }
+
+        return options;
+    }
+
     private static string GetFieldValue(
         BsonDocument document,
         IReadOnlyList<string> fieldNames)
@@ -271,6 +318,17 @@ public class OrderRepository : IOrderRepository
         return decimal.TryParse(
             value,
             NumberStyles.Number,
+            CultureInfo.InvariantCulture,
+            out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static int? ParseInt(string value)
+    {
+        return int.TryParse(
+            value,
+            NumberStyles.Integer,
             CultureInfo.InvariantCulture,
             out var parsed)
             ? parsed
