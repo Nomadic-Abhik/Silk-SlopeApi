@@ -80,8 +80,11 @@ public class OrderManagementController : ControllerBase
     {
         var updated = await _orderManager.UpdateAsync(
             orderId,
+            request.PlatformOrderId,
+            request.Phone,
+            request.ShipmentId,
             request.OrderStatusId,
-            request.Phone);
+            request.Items);
         return updated ? NoContent() : NotFound();
     }
 }

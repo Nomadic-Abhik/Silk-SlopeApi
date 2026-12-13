@@ -46,13 +46,19 @@ public class OrderManager : IOrderManager
 
     public Task<bool> UpdateAsync(
         long orderId,
+        string platformOrderId,
+        string phone,
+        string shipmentId,
         string orderStatusId,
-        string phone)
+        List<OrderItem> items)
     {
         return _orderRepository.UpdateAsync(
             orderId,
-            orderStatusId,
+            platformOrderId,
             phone,
+            shipmentId,
+            orderStatusId,
+            items,
             DateTime.UtcNow);
     }
 }

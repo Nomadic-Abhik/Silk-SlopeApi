@@ -150,16 +150,29 @@ public class OrderItem
 
 public class EditOrderRequest
 {
-    [Required]
     [StringLength(50)]
-    [JsonPropertyName("orderStatusId")]
-    public string OrderStatusId { get; set; } = string.Empty;
+    [JsonPropertyName("platformOrderId")]
+    public string PlatformOrderId { get; set; } = string.Empty;
 
     [Required]
     [Phone]
     [StringLength(20)]
     [JsonPropertyName("phone")]
     public string Phone { get; set; } = string.Empty;
+
+    [StringLength(50)]
+    [JsonPropertyName("shipmentId")]
+    public string ShipmentId { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(50)]
+    [JsonPropertyName("orderStatusId")]
+    public string OrderStatusId { get; set; } = string.Empty;
+
+    [Required]
+    [MinLength(1)]
+    [JsonPropertyName("items")]
+    public List<OrderItem> Items { get; set; } = [];
 }
 
 public class OrderGridItem

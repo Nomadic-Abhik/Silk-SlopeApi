@@ -10,5 +10,11 @@ public interface IOrderManager
     Task<OrderCreationOptions> GetCreationOptionsAsync();
     Task<IReadOnlyList<InventoryOption>> GetActiveInventoryOptionsAsync(
         string productCode);
-    Task<bool> UpdateAsync(long orderId, string orderStatusId, string phone);
+    Task<bool> UpdateAsync(
+        long orderId,
+        string platformOrderId,
+        string phone,
+        string shipmentId,
+        string orderStatusId,
+        List<OrderItem> items);
 }

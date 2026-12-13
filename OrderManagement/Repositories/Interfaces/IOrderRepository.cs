@@ -12,7 +12,10 @@ public interface IOrderRepository
         string productCode);
     Task<bool> UpdateAsync(
         long orderId,
-        string orderStatusId,
+        string platformOrderId,
         string phone,
+        string shipmentId,
+        string orderStatusId,
+        List<OrderItem> items,
         DateTime modifiedOn);
 }

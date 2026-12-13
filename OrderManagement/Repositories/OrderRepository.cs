@@ -141,22 +141,126 @@ public class OrderRepository : IOrderRepository
         return MapInventoryOptions(inventories);
     }
 
+    private async Task<bool> DeductInventoryAsync(
+        IReadOnlyList<OrderItem> items)
+    {
+        if (!await CanDeductInventoryAsync(items))
+        {
+            return false;
+        }
+
+        var groupedItems = items
+            .GroupBy(
+                item => $"{item.ProductCode.Trim()}\u001f{item.BatchNumber}",
+                StringComparer.OrdinalIgnoreCase)
+            .Select(group => new
+            {
+                ProductCode = group.First().ProductCode.Trim(),
+                BatchNumber = group.First().BatchNumber,
+                Quantity = group.Sum(item => item.Quantity)
+            })
+            .ToList();
+
+        var updates = groupedItems
+            .Select(item =>
+            {
+                var escapedProductCode = Regex.Escape(item.ProductCode);
+                var filter = Builders<BsonDocument>.Filter.And(
+                    Builders<BsonDocument>.Filter.Regex(
+                        "ProductCode",
+                        new BsonRegularExpression($"^{escapedProductCode}$", "i")),
+                    Builders<BsonDocument>.Filter.Eq(
+                        "BatchNumber",
+                        item.BatchNumber),
+                    Builders<BsonDocument>.Filter.Gte(
+                        "currentStock",
+                        item.Quantity));
+                var update = Builders<BsonDocument>.Update.Inc(
+                    "currentStock",
+                    -item.Quantity);
+
+                return new UpdateOneModel<BsonDocument>(filter, update);
+            })
+            .Cast<WriteModel<BsonDocument>>()
+            .ToList();
+
+        var result = await _inventoryMaster.BulkWriteAsync(updates);
+        return result.MatchedCount == groupedItems.Count;
+    }
+
+    private async Task<bool> CanDeductInventoryAsync(
+        IReadOnlyList<OrderItem> items)
+    {
+        var groupedItems = items
+            .GroupBy(
+                item => $"{item.ProductCode.Trim()}\u001f{item.BatchNumber}",
+                StringComparer.OrdinalIgnoreCase)
+            .Select(group => new
+            {
+                ProductCode = group.First().ProductCode.Trim(),
+                BatchNumber = group.First().BatchNumber,
+                Quantity = group.Sum(item => item.Quantity)
+            });
+
+        foreach (var item in groupedItems)
+        {
+            var escapedProductCode = Regex.Escape(item.ProductCode);
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Regex(
+                    "ProductCode",
+                    new BsonRegularExpression($"^{escapedProductCode}$", "i")),
+                Builders<BsonDocument>.Filter.Eq(
+                    "BatchNumber",
+                    item.BatchNumber),
+                Builders<BsonDocument>.Filter.Gte(
+                    "currentStock",
+                    item.Quantity));
+
+            var existing = await _inventoryMaster
+                .Find(filter)
+                .FirstOrDefaultAsync();
+
+            if (existing is null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public async Task<bool> UpdateAsync(
         long orderId,
-        string orderStatusId,
+        string platformOrderId,
         string phone,
+        string shipmentId,
+        string orderStatusId,
+        List<OrderItem> items,
         DateTime modifiedOn)
     {
         var update = Builders<Order>.Update
-            .Set(order => order.OrderStatusId, orderStatusId)
+            .Set(order => order.PlatformOrderId, platformOrderId)
             .Set(order => order.Phone, phone)
+            .Set(order => order.ShipmentId, shipmentId)
+            .Set(order => order.OrderStatusId, orderStatusId)
+            .Set(order => order.Items, items)
             .Set(order => order.ModifiedOn, modifiedOn);
+
+        if (!await CanDeductInventoryAsync(items))
+        {
+            return false;
+        }
 
         var result = await _orders.UpdateOneAsync(
             existing => existing.OrderId == orderId,
             update);
 
-        return result.MatchedCount > 0;
+        if (result.MatchedCount == 0)
+        {
+            return false;
+        }
+
+        return await DeductInventoryAsync(items);
     }
 
     private async Task<long> GenerateOrderIdAsync(DateTime date)
