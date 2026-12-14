@@ -51,7 +51,7 @@ public class OrderManagementController : ControllerBase
         var order = await _orderManager.GetByOrderIdAsync(orderId);
         return order is null ? NotFound() : Ok(order);
     }
-    //fetching all the order creation options like payment methods, shipping methods, Product Details etc. to be used in the frontend for creating a new order.
+    //fetching all the order creation options like payment methods, shipping methods, Product Details to be used in the frontend for creating a new order.
     [HttpGet("fetch-order-options")]
     public async Task<ActionResult<OrderCreationOptions>> FetchOrderOptions()
     {
