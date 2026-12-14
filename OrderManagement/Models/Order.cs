@@ -62,6 +62,11 @@ public class Order
     [JsonPropertyName("shipmentId")]
     public string ShipmentId { get; set; } = string.Empty;
 
+    [StringLength(50)]
+    [BsonElement("coupon_code")]
+    [JsonPropertyName("coupon_code")]
+    public string CouponCode { get; set; } = string.Empty;
+
     [Required]
     [MinLength(1)]
     [BsonElement("items")]

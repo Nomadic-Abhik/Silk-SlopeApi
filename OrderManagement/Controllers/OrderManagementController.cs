@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
+using MongoDB.Bson.IO;
 using OrderManagement.Managers.Interfaces;
 using OrderManagement.Models;
 
@@ -71,6 +73,27 @@ public class OrderManagementController : ControllerBase
         var options = await _orderManager
             .GetActiveInventoryOptionsAsync(productCode.Trim());
         return Ok(options);
+    }
+
+    [HttpGet("fetch-coupon/{couponCode}")]
+    public async Task<IActionResult> FetchCoupon(string couponCode)
+    {
+        if (string.IsNullOrWhiteSpace(couponCode))
+        {
+            return BadRequest("Coupon code is required.");
+        }
+
+        var coupon = await _orderManager.GetCouponByCodeAsync(couponCode.Trim());
+        if (coupon is null)
+        {
+            return NotFound();
+        }
+
+        var json = coupon.ToJson(new JsonWriterSettings
+        {
+            OutputMode = JsonOutputMode.RelaxedExtendedJson
+        });
+        return Content(json, "application/json");
     }
 
     [HttpPut("edit-order/{orderId:long}")]

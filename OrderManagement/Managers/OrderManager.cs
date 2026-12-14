@@ -44,6 +44,11 @@ public class OrderManager : IOrderManager
         return _orderRepository.GetActiveInventoryOptionsAsync(productCode);
     }
 
+    public Task<BsonDocument?> GetCouponByCodeAsync(string couponCode)
+    {
+        return _orderRepository.GetCouponByCodeAsync(couponCode);
+    }
+
     public Task<bool> UpdateAsync(
         long orderId,
         string platformOrderId,
