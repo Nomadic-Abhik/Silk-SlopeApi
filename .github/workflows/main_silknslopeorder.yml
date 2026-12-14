@@ -1,12 +1,14 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
-
+ 
 name: Build and deploy ASP.Net Core app to Azure Web App - silknslopeOrder
 
 on:
   push:
     branches:
       - 'main'
+    paths:
+      - 'OrderManagement/**'
   workflow_dispatch:
 
 jobs:
@@ -27,13 +29,13 @@ jobs:
         run: dotnet build --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o ${{env.DOTNET_ROOT}}/myapp
+        run: dotnet publish ./OrderManagement/OrderManagement.csproj -c Release -o ./publish
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          name: order-app
+          path: ./publish
 
   deploy:
     runs-on: ubuntu-latest
@@ -46,7 +48,8 @@ jobs:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
+          name: order-app
+          path: ./publish
       
       - name: Login to Azure
         uses: azure/login@v2
@@ -61,5 +64,5 @@ jobs:
         with:
           app-name: 'silknslopeOrder'
           slot-name: 'Production'
-          package: .
+          package: ./publish
           
