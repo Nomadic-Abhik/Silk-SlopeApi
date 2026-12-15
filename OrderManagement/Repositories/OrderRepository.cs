@@ -18,6 +18,7 @@ public class OrderRepository : IOrderRepository
     private readonly IMongoCollection<BsonDocument> _productMaster;
     private readonly IMongoCollection<BsonDocument> _categoryMaster;
     private readonly IMongoCollection<BsonDocument> _inventoryMaster;
+    private readonly IMongoCollection<BsonDocument> _couponMaster;
 
     public OrderRepository(
         IMongoCollection<Order> orders,
@@ -34,7 +35,9 @@ public class OrderRepository : IOrderRepository
         [FromKeyedServices("categoryMaster")]
         IMongoCollection<BsonDocument> categoryMaster,
         [FromKeyedServices("inventoryMaster")]
-        IMongoCollection<BsonDocument> inventoryMaster)
+        IMongoCollection<BsonDocument> inventoryMaster,
+        [FromKeyedServices("couponMaster")]
+        IMongoCollection<BsonDocument> couponMaster)
     {
         _orders = orders;
         _orderSequences = orderSequences;
@@ -44,6 +47,7 @@ public class OrderRepository : IOrderRepository
         _productMaster = productMaster;
         _categoryMaster = categoryMaster;
         _inventoryMaster = inventoryMaster;
+        _couponMaster = couponMaster;
     }
 
     public async Task<Order> CreateAsync(Order order)
@@ -139,6 +143,23 @@ public class OrderRepository : IOrderRepository
             .ToListAsync();
 
         return MapInventoryOptions(inventories);
+    }
+
+    public async Task<BsonDocument?> GetCouponByCodeAsync(string couponCode)
+    {
+        var escapedCouponCode = Regex.Escape(couponCode.Trim());
+        var couponCodePattern = new BsonRegularExpression(
+            $"^{escapedCouponCode}$",
+            "i");
+        var filter = Builders<BsonDocument>.Filter.Or(
+            Builders<BsonDocument>.Filter.Regex("couponCode", couponCodePattern),
+            Builders<BsonDocument>.Filter.Regex("CouponCode", couponCodePattern),
+            Builders<BsonDocument>.Filter.Regex("coupon_code", couponCodePattern),
+            Builders<BsonDocument>.Filter.Regex("Coupon_Code", couponCodePattern));
+
+        return await _couponMaster
+            .Find(filter)
+            .FirstOrDefaultAsync();
     }
 
     private async Task<bool> DeductInventoryAsync(
@@ -383,7 +404,7 @@ public class OrderRepository : IOrderRepository
             if (string.IsNullOrWhiteSpace(batchNumber) || mrp is null)
             {
                 continue;
-            }
+            }   
 
             options.Add(new InventoryOption
             {
