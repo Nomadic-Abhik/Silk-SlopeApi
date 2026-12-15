@@ -26,10 +26,11 @@ builder.Services.AddCors(options =>
 
         policy.AllowAnyHeader().AllowAnyMethod();
     });
-});
+}); 
 
-var mongoConnectionString = builder.Configuration["MongoDb:ConnectionString"]
-    ?? throw new InvalidOperationException("MongoDb:ConnectionString is required.");
+var mongoConnectionString = builder.Configuration["MongoDbSettings:ConnectionString"]
+        ?? builder.Configuration["MongoDb:ConnectionString"]
+        ?? string.Empty;
 var mongoDatabaseName = builder.Configuration["MongoDb:DatabaseName"]
     ?? throw new InvalidOperationException("MongoDb:DatabaseName is required.");
 var orderCollectionName = builder.Configuration["MongoDb:OrderCollectionName"]
