@@ -70,13 +70,16 @@ public class OrderRepository : IOrderRepository
 
         var totalCount = await _orders.CountDocumentsAsync(
             Builders<Order>.Filter.Empty);
-        var items = await _orders
+        var allItems = await _orders
             .Find(Builders<Order>.Filter.Empty)
             .Project<OrderGridItem>(projection)
-            .SortByDescending(order => order.OrderId)
-            .Skip((page - 1) * pageSize)
-            .Limit(pageSize)
             .ToListAsync();
+
+        var items = allItems
+            .OrderByDescending(order => order.OrderId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
 
         return new PagedOrderGrid
         {
