@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
@@ -14,15 +17,89 @@ public class OrderManagementController : ControllerBase
     private const int MaximumPageSize = 100;
 
     private readonly IOrderManager _orderManager;
+    private readonly IConfiguration _configuration;
 
-    public OrderManagementController(IOrderManager orderManager)
+    public OrderManagementController(
+        IOrderManager orderManager,
+        IConfiguration configuration)
     {
         _orderManager = orderManager;
+        _configuration = configuration;
     }
 
     [HttpPost("add-order")]
     public async Task<ActionResult<Order>> AddOrder([FromBody] Order order)
     {
+        var created = await _orderManager.CreateAsync(order);
+        return StatusCode(StatusCodes.Status201Created, created);
+    }
+
+    [HttpPost("add-order-with-shopify")]
+    public async Task<ActionResult<Order>> AddOrderWithShopify()
+    {
+        var secret = _configuration["Shopify:WebhookSecret"];
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                "Shopify webhook validation is not configured.");
+        }
+
+        if (!Request.Headers.TryGetValue(
+                "X-Shopify-Hmac-Sha256",
+                out var signatureValues)
+            || signatureValues.Count != 1
+            || string.IsNullOrWhiteSpace(signatureValues[0]))
+        {
+            return Unauthorized();
+        }
+
+        await using var bodyStream = new MemoryStream();
+        await Request.Body.CopyToAsync(bodyStream, HttpContext.RequestAborted);
+        var requestBody = bodyStream.ToArray();
+
+        byte[] suppliedSignature;
+        try
+        {
+            suppliedSignature = Convert.FromBase64String(signatureValues[0]!);
+        }
+        catch (FormatException)
+        {
+            return Unauthorized();
+        }
+
+        var expectedSignature = HMACSHA256.HashData(
+            Encoding.UTF8.GetBytes(secret),
+            requestBody);
+        if (!CryptographicOperations.FixedTimeEquals(
+                expectedSignature,
+                suppliedSignature))
+        {
+            return Unauthorized();
+        }
+
+        Order? order;
+        try
+        {
+            order = JsonSerializer.Deserialize<Order>(
+                requestBody,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        }
+        catch (JsonException)
+        {
+            return BadRequest("Request body must contain a valid order.");
+        }
+
+        if (order is null)
+        {
+            return BadRequest("Request body must contain an order.");
+        }
+
+        if (!TryValidateModel(order))
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var created = await _orderManager.CreateAsync(order);
         return StatusCode(StatusCodes.Status201Created, created);
     }

@@ -262,6 +262,20 @@ public class OrderRepository : IOrderRepository
         List<OrderItem> items,
         DateTime modifiedOn)
     {
+        var existingOrder = await _orders
+            .Find(order => order.OrderId == orderId)
+            .FirstOrDefaultAsync();
+        if (existingOrder is null)
+        {
+            return false;
+        }
+
+        var isTransitioningToAccepted =
+            IsOrderStatus(orderStatusId, OrderStatusCode.OrderAccepted)
+            && !IsOrderStatus(
+                existingOrder.OrderStatusId,
+                OrderStatusCode.OrderAccepted);
+
         var update = Builders<Order>.Update
             .Set(order => order.PlatformOrderId, platformOrderId)
             .Set(order => order.Phone, phone)
@@ -270,7 +284,8 @@ public class OrderRepository : IOrderRepository
             .Set(order => order.Items, items)
             .Set(order => order.ModifiedOn, modifiedOn);
 
-        if (!await CanDeductInventoryAsync(items))
+        if (isTransitioningToAccepted
+            && !await CanDeductInventoryAsync(items))
         {
             return false;
         }
@@ -284,7 +299,20 @@ public class OrderRepository : IOrderRepository
             return false;
         }
 
-        return await DeductInventoryAsync(items);
+        return !isTransitioningToAccepted
+            || await DeductInventoryAsync(items);
+    }
+
+    private static bool IsOrderStatus(
+        string statusCode,
+        OrderStatusCode expectedStatus)
+    {
+        return int.TryParse(
+                statusCode,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var parsedStatusCode)
+            && parsedStatusCode == (int)expectedStatus;
     }
 
     private async Task<long> GenerateOrderIdAsync(DateTime date)
