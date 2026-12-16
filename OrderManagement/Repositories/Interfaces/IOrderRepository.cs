@@ -5,7 +5,7 @@ namespace OrderManagement.Repositories.Interfaces;
 
 public interface IOrderRepository
 {
-    Task<Order> CreateAsync(Order order);
+    Task<Order?> CreateAsync(Order order);
     Task<PagedOrderGrid> GetGridAsync(int page, int pageSize);
     Task<Order?> GetByOrderIdAsync(long orderId);
     Task<OrderCreationOptions> GetCreationOptionsAsync();

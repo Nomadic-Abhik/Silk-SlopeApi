@@ -50,10 +50,28 @@ public class OrderRepository : IOrderRepository
         _couponMaster = couponMaster;
     }
 
-    public async Task<Order> CreateAsync(Order order)
+    public async Task<Order?> CreateAsync(Order order)
     {
+        var deductInventory = IsOrderStatus(
+            order.OrderStatusId,
+            OrderStatusCode.OrderAccepted);
+        if (deductInventory
+            && !await CanDeductInventoryAsync(order.Items))
+        {
+            return null;
+        }
+
         order.OrderId = await GenerateOrderIdAsync(DateTime.UtcNow);
         await _orders.InsertOneAsync(order);
+
+        if (deductInventory
+            && !await DeductInventoryAsync(order.Items))
+        {
+            await _orders.DeleteOneAsync(
+                existing => existing.OrderId == order.OrderId);
+            return null;
+        }
+
         return order;
     }
 

@@ -14,7 +14,7 @@ public class OrderManager : IOrderManager
         _orderRepository = orderRepository;
     }
 
-    public Task<Order> CreateAsync(Order order)
+    public Task<Order?> CreateAsync(Order order)
     {
         order.Id = ObjectId.GenerateNewId().ToString();
         order.AddedOn = DateTime.UtcNow;

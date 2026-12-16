@@ -31,6 +31,11 @@ public class OrderManagementController : ControllerBase
     public async Task<ActionResult<Order>> AddOrder([FromBody] Order order)
     {
         var created = await _orderManager.CreateAsync(order);
+        if (created is null)
+        {
+            return Conflict("Insufficient inventory for an accepted order.");
+        }
+
         return StatusCode(StatusCodes.Status201Created, created);
     }
 
@@ -101,6 +106,11 @@ public class OrderManagementController : ControllerBase
         }
 
         var created = await _orderManager.CreateAsync(order);
+        if (created is null)
+        {
+            return Conflict("Insufficient inventory for an accepted order.");
+        }
+
         return StatusCode(StatusCodes.Status201Created, created);
     }
 
