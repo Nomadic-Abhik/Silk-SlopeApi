@@ -46,6 +46,11 @@ public class Order
     [JsonPropertyName("orderStatusId")]
     public string OrderStatusId { get; set; } = string.Empty;
 
+    [BsonElement("inventoryDeducted")]
+    [BsonIgnoreIfNull]
+    [JsonIgnore]
+    public bool? InventoryDeducted { get; set; }
+
     [StringLength(50)]
     [BsonElement("orderSourceId")]
     [JsonPropertyName("orderSourceId")]

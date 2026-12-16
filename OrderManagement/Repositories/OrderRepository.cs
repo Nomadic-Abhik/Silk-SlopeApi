@@ -55,6 +55,7 @@ public class OrderRepository : IOrderRepository
         var deductInventory = IsOrderStatus(
             order.OrderStatusId,
             OrderStatusCode.OrderAccepted);
+        order.InventoryDeducted = false;
         if (deductInventory
             && !await CanDeductInventoryAsync(order.Items))
         {
@@ -70,6 +71,19 @@ public class OrderRepository : IOrderRepository
             await _orders.DeleteOneAsync(
                 existing => existing.OrderId == order.OrderId);
             return null;
+        }
+
+        if (deductInventory)
+        {
+            if (!await SetInventoryDeductedAsync(order.OrderId, true))
+            {
+                await RestoreInventoryAsync(order.Items);
+                await _orders.DeleteOneAsync(
+                    existing => existing.OrderId == order.OrderId);
+                return null;
+            }
+
+            order.InventoryDeducted = true;
         }
 
         return order;
@@ -230,6 +244,45 @@ public class OrderRepository : IOrderRepository
         return result.MatchedCount == groupedItems.Count;
     }
 
+    private async Task<bool> RestoreInventoryAsync(
+        IReadOnlyList<OrderItem> items)
+    {
+        var groupedItems = items
+            .GroupBy(
+                item => $"{item.ProductCode.Trim()}\u001f{item.BatchNumber}",
+                StringComparer.OrdinalIgnoreCase)
+            .Select(group => new
+            {
+                ProductCode = group.First().ProductCode.Trim(),
+                BatchNumber = group.First().BatchNumber,
+                Quantity = group.Sum(item => item.Quantity)
+            })
+            .ToList();
+
+        var updates = groupedItems
+            .Select(item =>
+            {
+                var escapedProductCode = Regex.Escape(item.ProductCode);
+                var filter = Builders<BsonDocument>.Filter.And(
+                    Builders<BsonDocument>.Filter.Regex(
+                        "ProductCode",
+                        new BsonRegularExpression($"^{escapedProductCode}$", "i")),
+                    Builders<BsonDocument>.Filter.Eq(
+                        "BatchNumber",
+                        item.BatchNumber));
+                var update = Builders<BsonDocument>.Update.Inc(
+                    "currentStock",
+                    item.Quantity);
+
+                return new UpdateOneModel<BsonDocument>(filter, update);
+            })
+            .Cast<WriteModel<BsonDocument>>()
+            .ToList();
+
+        var result = await _inventoryMaster.BulkWriteAsync(updates);
+        return result.MatchedCount == groupedItems.Count;
+    }
+
     private async Task<bool> CanDeductInventoryAsync(
         IReadOnlyList<OrderItem> items)
     {
@@ -288,11 +341,14 @@ public class OrderRepository : IOrderRepository
             return false;
         }
 
+        var inventoryWasDeducted = existingOrder.InventoryDeducted
+            ?? IsInventoryDeductedStatus(existingOrder.OrderStatusId);
         var isTransitioningToAccepted =
             IsOrderStatus(orderStatusId, OrderStatusCode.OrderAccepted)
-            && !IsOrderStatus(
-                existingOrder.OrderStatusId,
-                OrderStatusCode.OrderAccepted);
+            && !inventoryWasDeducted;
+        var isCancellingOrder =
+            IsOrderStatus(orderStatusId, OrderStatusCode.OrderCancelled)
+            && inventoryWasDeducted;
 
         var update = Builders<Order>.Update
             .Set(order => order.PlatformOrderId, platformOrderId)
@@ -317,8 +373,39 @@ public class OrderRepository : IOrderRepository
             return false;
         }
 
-        return !isTransitioningToAccepted
-            || await DeductInventoryAsync(items);
+        if (isTransitioningToAccepted)
+        {
+            if (!await DeductInventoryAsync(items))
+            {
+                return false;
+            }
+
+            return await SetInventoryDeductedAsync(orderId, true);
+        }
+
+        if (isCancellingOrder)
+        {
+            if (!await RestoreInventoryAsync(existingOrder.Items))
+            {
+                return false;
+            }
+
+            return await SetInventoryDeductedAsync(orderId, false);
+        }
+
+        return true;
+    }
+
+    private async Task<bool> SetInventoryDeductedAsync(
+        long orderId,
+        bool inventoryDeducted)
+    {
+        var result = await _orders.UpdateOneAsync(
+            order => order.OrderId == orderId,
+            Builders<Order>.Update.Set(
+                order => order.InventoryDeducted,
+                inventoryDeducted));
+        return result.MatchedCount > 0;
     }
 
     private static bool IsOrderStatus(
@@ -331,6 +418,14 @@ public class OrderRepository : IOrderRepository
                 CultureInfo.InvariantCulture,
                 out var parsedStatusCode)
             && parsedStatusCode == (int)expectedStatus;
+    }
+
+    private static bool IsInventoryDeductedStatus(string statusCode)
+    {
+        return IsOrderStatus(statusCode, OrderStatusCode.OrderAccepted)
+            || IsOrderStatus(statusCode, OrderStatusCode.OrderShipped)
+            || IsOrderStatus(statusCode, OrderStatusCode.OrderDelivered)
+            || IsOrderStatus(statusCode, OrderStatusCode.OrderReturned);
     }
 
     private async Task<long> GenerateOrderIdAsync(DateTime date)
