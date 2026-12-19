@@ -38,7 +38,7 @@ public class OrderManagementController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, created);
     }
-
+    // Shopify webhook endpoint for adding orders. This endpoint validates the Shopify webhook signature and processes the order data sent from Shopify.
     [HttpPost("add-order-with-shopify")]
     public async Task<ActionResult<Order>> AddOrderWithShopify()
     {
